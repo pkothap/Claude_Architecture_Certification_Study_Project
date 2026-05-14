@@ -7,6 +7,16 @@ Certification concepts:
   - run() executes a single task; chat() is multi-turn
   - Every tool call goes through hooked_dispatch():
         pre-hook → execute → post-hook → result back to Claude
+
+Prompt caching:
+  - system_prompt (str) is converted to a cached list[dict] via cached_system()
+  - This adds cache_control: {type: "ephemeral"} to the last content block
+  - The API caches everything up to and including that block
+  - On repeated calls with the same system prompt, the prefix is read from
+    cache instead of being re-processed — saves tokens and latency
+  - Render order the API uses: tools → system → messages
+    Keep stable content (system prompt) before the marker; volatile content
+    (dynamic user messages) comes after and is never cached
 """
 from __future__ import annotations
 
@@ -27,13 +37,15 @@ from core import client as api
 from core.loader import load_module
 from core.types import AgentResult, ToolCall
 
-_defs  = load_module("01_tools", "definitions.py")
-_impls = load_module("01_tools", "implementations.py")
-_hooks = load_module("04_hooks", "registry.py")
+_defs    = load_module("01_tools",   "definitions.py")
+_impls   = load_module("01_tools",   "implementations.py")
+_hooks   = load_module("04_hooks",   "registry.py")
+_caching = load_module("06_context", "caching.py")
 
 TOOL_DEFINITIONS = _defs.TOOL_DEFINITIONS
 dispatch         = _impls.dispatch
 hook_registry    = _hooks.registry    # shared HookRegistry instance
+cached_system    = _caching.cached_system  # wraps str → list[dict] with cache_control
 
 console = Console()
 
@@ -99,7 +111,7 @@ class BaseAgent(ABC):
             response = api.call(
                 messages,
                 model=self.model,
-                system=self.system_prompt,
+                system=cached_system(self.system_prompt),  # cached list[dict]
                 tools=self.tools,
                 _mock_tool_calls=mock_calls,
             )
@@ -140,7 +152,7 @@ class BaseAgent(ABC):
     def chat(self, user_message: str) -> str:
         """Multi-turn conversation — no tool loop, no hooks."""
         self._history.append({"role": "user", "content": user_message})
-        response = api.call(self._history, model=self.model, system=self.system_prompt)
+        response = api.call(self._history, model=self.model, system=cached_system(self.system_prompt))
         content = response.get("content", [])
         text = next((b["text"] for b in content if b.get("type") == "text"), "[MOCK]")
         self._history.append({"role": "assistant", "content": content})

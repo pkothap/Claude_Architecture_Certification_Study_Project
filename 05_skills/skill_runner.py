@@ -31,15 +31,17 @@ from core import client as api
 from core.loader import load_module
 from core.types import ToolCall
 
-_defs  = load_module("01_tools", "definitions.py")
-_impls = load_module("01_tools", "implementations.py")
-_hreg  = load_module("04_hooks", "registry.py")
-_pre   = load_module("04_hooks", "pre_tool.py")
-_post  = load_module("04_hooks", "post_tool.py")
+_defs    = load_module("01_tools",   "definitions.py")
+_impls   = load_module("01_tools",   "implementations.py")
+_hreg    = load_module("04_hooks",   "registry.py")
+_pre     = load_module("04_hooks",   "pre_tool.py")
+_post    = load_module("04_hooks",   "post_tool.py")
+_caching = load_module("06_context", "caching.py")
 
 TOOL_DEFINITIONS = _defs.TOOL_DEFINITIONS
 dispatch         = _impls.dispatch
 hook_registry    = _hreg.registry
+cached_system    = _caching.cached_system
 
 console = Console()
 
@@ -129,7 +131,7 @@ def run_skill(
         response = api.call(
             messages,
             model=model,
-            system=rendered_instructions,   # ← the skill .md IS the system prompt
+            system=cached_system(rendered_instructions),  # cached list[dict]
             tools=TOOL_DEFINITIONS,
             _mock_tool_calls=mock_calls,
         )
