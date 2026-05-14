@@ -95,6 +95,9 @@ class ContextManager:
 
 
 def demo():
+    # First show the caching patterns in detail
+    _caching_mod.demo()
+
     console.rule("[bold]06d · ContextManager (unified)[/bold]")
 
     from core.loader import load_module
