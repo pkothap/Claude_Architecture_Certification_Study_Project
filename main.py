@@ -32,7 +32,7 @@ TOPICS = {
     "agents":        ("02 · Agents & SubAgents",             "02_agents",        "subagent"),
     "orchestration": ("03 · Orchestration Patterns",         "03_orchestration", "router"),
     "hooks":         ("04 · Hooks",                          "04_hooks",         "pre_tool"),
-    "skills":        ("05 · Skills & Workflows",             "05_skills",        "workflow"),
+    "skills":        ("05 · Skills & Workflows",             "05_skills",        "skill_patterns"),
     "context":       ("06 · Context Management",             "06_context",       "manager"),
     "mcp":           ("07 · MCP",                            "07_mcp",           "client"),
     "claudecode":    ("08 · Claude Code Config & Workflows", "08_claude_code",   "plan_mode"),
